@@ -2,14 +2,14 @@ import "server-only";
 
 import { getServerEnv } from "@/lib/env";
 import { getInfluxDB } from "@/lib/influxdb";
-import { sources } from "@/lib/ingestion";
-import { aggregations, getMetricStatus, metrics, ranges } from "@/lib/monitoring";
+import { aggregations, getMetricStatus, ranges } from "@/lib/monitoring";
+import { getDataSources, getThresholds } from "@/lib/operations";
 
 export const explorerRanges = { "15m": "-15m", ...Object.fromEntries(Object.entries(ranges).map(([key, value]) => [key, value.flux])) } as Record<string, string>;
 export const intervals = { "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1h" } as const;
 
-type SourceId = keyof typeof sources;
-type MetricId = keyof typeof metrics;
+type SourceId = string;
+type MetricId = string;
 type Aggregation = keyof typeof aggregations;
 type Interval = keyof typeof intervals;
 
@@ -38,9 +38,12 @@ function iso(value: string | null, name: string) {
  return date.toISOString();
 }
 
-export function parseExplorerQuery(params: URLSearchParams): ExplorerQuery {
- const selectedSources = selected<SourceId>(params.get("sources"), sources, "server-01", "sources");
- const selectedMetrics = selected<MetricId>(params.get("metrics"), metrics, "cpu_usage", "metrics");
+export async function parseExplorerQuery(params: URLSearchParams): Promise<ExplorerQuery> {
+const [sources, thresholds] = await Promise.all([getDataSources(), getThresholds()]);
+const activeSources = Object.fromEntries(sources.filter((source) => source.active).map((source) => [source.id, true]));
+const activeMetrics = Object.fromEntries(thresholds.filter((threshold) => threshold.active).map((threshold) => [threshold.metric, true]));
+ const selectedSources = selected<SourceId>(params.get("sources"), activeSources, "server-01", "sources");
+const selectedMetrics = selected<MetricId>(params.get("metrics"), activeMetrics, "cpu_usage", "metrics");
  const aggregation = params.get("aggregation") || "mean";
  const interval = params.get("interval") || "15m";
  const range = params.get("range") || "24h";
@@ -59,6 +62,7 @@ export function parseExplorerQuery(params: URLSearchParams): ExplorerQuery {
 
 export async function getExplorerData(input: ExplorerQuery) {
  const env = getServerEnv();
+const thresholds = new Map((await getThresholds()).filter((item) => item.active).map((item) => [item.metric, item]));
  const range = input.range === "custom"
   ? `range(start: time(v: "${input.start}"), stop: time(v: "${input.end}"))`
   : `range(start: ${explorerRanges[input.range]})`;
@@ -73,7 +77,8 @@ export async function getExplorerData(input: ExplorerQuery) {
   queryApi.collectRows<QueryRow>(`${base} |> aggregateWindow(every: ${intervals[input.interval]}, fn: ${aggregations[input.aggregation]}, createEmpty: false) |> sort(columns: ["_time"])`),
  ]);
 
- const series = input.sources.flatMap((source) => input.metrics.map((metric) => {
+const series = input.sources.flatMap((source) => input.metrics.map((metric) => {
+const threshold = thresholds.get(metric)!;
   const raw = rawRows.filter((row) => row.source_id === source && row._field === metric);
   const values = raw.map((row) => Number(row._value));
   const currentRow = raw.at(-1);
@@ -81,7 +86,7 @@ export async function getExplorerData(input: ExplorerQuery) {
    key: `${source}:${metric}`,
    source,
    metric,
-   meta: metrics[metric],
+meta: threshold,
    summary: currentRow ? {
     current: Number(currentRow._value),
     timestamp: currentRow._time,
@@ -89,7 +94,7 @@ export async function getExplorerData(input: ExplorerQuery) {
     minimum: Math.min(...values),
     maximum: Math.max(...values),
     count: values.length,
-    status: getMetricStatus(Number(currentRow._value), metric),
+status: getMetricStatus(Number(currentRow._value), threshold),
    } : null,
    points: trendRows.filter((row) => row.source_id === source && row._field === metric).map((row) => ({ timestamp: row._time, value: Number(row._value) })),
    records: raw.map((row) => ({ timestamp: row._time, value: Number(row._value) })).reverse(),

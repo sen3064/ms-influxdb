@@ -2,7 +2,7 @@
 
 Technical assessment project demonstrating native InfluxDB setup, reproducible time-series ingestion, backend querying, and interactive monitoring views.
 
-> Project status: Sprint 3 complete. Multi-series explorer, custom time range, historical comparison, shared chart/table filters, and source/metric detail are implemented and verified.
+> Project status: Sprint 4 complete. Data source management, threshold configuration, and ingestion monitoring are implemented with InfluxDB-backed operational metadata.
 
 ## Live Demo
 
@@ -72,6 +72,8 @@ Verified locally:
 - Time-Series Explorer: `/explorer`
 - Historical Data: `/historical`
 - Metric Detail: `/detail/{source}/{metric}`
+- Operations API: `GET|POST /api/operations`
+- Data Sources, Thresholds, and Ingestion Monitor: `/operations`
 - Verified sample data: 1,008 accepted points across three sources
 
 Monitoring Overview queries actual InfluxDB records by source, metric, preset time range, and aggregation.
@@ -198,9 +200,9 @@ The example timestamp is illustrative. Generated records will use validated time
 1. Project Status
 2. Monitoring Overview (complete)
 3. Time-Series Explorer (complete)
-4. Ingestion Monitor
-5. Data Source Management
-6. Threshold Configuration
+4. Ingestion Monitor (complete)
+5. Data Source Management (complete)
+6. Threshold Configuration (complete)
 7. Historical Data (complete)
 8. Manual or Batch Ingestion
 9. Sensor or Metric Detail (complete)
@@ -238,8 +240,8 @@ The example timestamp is illustrative. Generated records will use validated time
 
 | Parameter | Supported values |
 | --- | --- |
-| `source` | `server-01`, `server-02`, `server-03` |
-| `metric` | `cpu_usage`, `memory_usage`, `disk_usage`, `temperature` |
+| `source` | Any active source from Operations; defaults include `server-01`, `server-02`, `server-03` |
+| `metric` | Any active threshold metric from Operations; defaults include `cpu_usage`, `memory_usage`, `disk_usage`, `temperature` |
 | `range` | `1h`, `6h`, `24h`, `48h` |
 | `aggregation` | `mean`, `min`, `max` |
 
@@ -257,17 +259,25 @@ Response contains selected filters, metric metadata, current/average/minimum/max
 - Add historical comparison and aggregation controls.
 - Add source/metric detail analysis.
 
+### Sprint 4 — Operations Management (Complete)
+
+- Add searchable data source list with add, edit, activate, and deactivate actions.
+- Add metric threshold list with add, edit, activate, and deactivate actions.
+- Store source and threshold changes as append-only InfluxDB state records.
+- Add latest ingestion run monitor with status, counts, source, method, run ID, and errors.
+- Add operations API and navigation page.
+
+## Operations API
+
+`GET /api/operations` returns latest source state, threshold state, and 20 latest ingestion runs. `POST /api/operations` accepts `entity: "source"` or `entity: "threshold"`. Configuration changes are appended to `data_sources` and `metric_thresholds`; latest record per identifier is current state.
+
+Active Operations records are runtime configuration, not audit-only metadata. Adding an active source makes it available to Manual Ingestion, Monitoring, Explorer, Historical Data, and Metric Detail. Adding an active threshold metric makes it available in the same screens and makes ingestion validate and write that numeric field. A new metric appears immediately after page refresh; charts remain empty until telemetry containing that field is ingested. Deactivated sources or metrics disappear from selectors and are rejected by APIs.
+
 ## Explorer Query API
 
 `GET /api/explorer` accepts allowlisted comma-separated `sources` and `metrics`, preset range (`15m`, `1h`, `6h`, `24h`, `48h`) or validated custom ISO `start`/`end`, interval (`5m`, `15m`, `30m`, `1h`), and aggregation (`mean`, `min`, `max`). It returns one series per source/metric pair with current timestamp, minimum, average, maximum, raw count, threshold status, aggregated chart points, and raw records.
 
 The Explorer and Historical pages build chart and table rows from the same aggregated response, so all visible outputs use the same filters. Metric Detail reuses the same query component with a fixed allowlisted source and metric.
-
-### Sprint 4 â€” Source, Threshold, and Ingestion Management
-
-- Add source CRUD, search, and activation.
-- Add threshold CRUD and range validation.
-- Add ingestion status and recent error views.
 
 ### Sprint 5 â€” Report and Submission Readiness
 
@@ -292,6 +302,10 @@ Sprint 0 validation completed:
 - Explorer API multi-source and multi-metric query: passing
 - Custom time range and aggregation interval validation: passing
 - Explorer, Historical Data, and Metric Detail production build: passing
+- Operations source and threshold persistence: passing
+- Ingestion monitor query and operations page production build: passing
+- Dynamic `gpu_usage` threshold propagation through Manual Ingestion, Monitoring, Explorer, Historical Data, and Metric Detail: passing
+- End-to-end `gpu_usage` write and query through ingestion, monitoring, and explorer APIs: passing
 
 Planned validation for later sprints:
 
@@ -311,10 +325,9 @@ Planned validation for later sprints:
 
 ## Known Current Limitations
 
-- Thresholds are code-defined until Threshold Configuration in Sprint 4.
-- Native InfluxDB startup is manual and path-specific.
-- Ingestion run metadata is persisted, but ingestion monitoring UI remains Sprint 4 scope.
-- Source management and printable report remain Sprint 4 and Sprint 5 scope.
+- Newly added metrics have no historical values until telemetry containing those fields is ingested.
+- Pages already open require a refresh to load newly added Operations options.
+- Printable report remains Sprint 5 scope.
 
 This section will be updated as each limitation is resolved.
 
@@ -331,6 +344,7 @@ AI tools are used as implementation assistance. Every used output is reviewed, t
 | Sprint 1 data model and ingestion | OpenAI coding assistant | Implement controlled-cardinality schema, reproducible generated data, ingestion metadata, validation, API, and manual form. | Shared ingestion module, seed script, route handler, form, and documentation updates. | Kept tags limited to controlled source metadata, verified actual per-source counts through Flux after write, and reran lint, build, audit, and diff checks. |
 | Sprint 2 query API and dashboard | OpenAI coding assistant | Implement allowlisted monitoring filters, summaries, aggregation, chart, latest records, and UI states. | Server-side Flux query module, route handler, Monitoring Overview, and documentation updates. | Kept raw summary separate from aggregated trend, validated parameters before Flux construction, and tested deployed endpoint through live domain. |
 | Sprint 3 explorer and detail views | OpenAI coding assistant | Implement multi-series exploration, custom range, historical comparison, and source/metric detail. | Shared explorer query module, route handler, reusable explorer view, three pages, and documentation updates. | Reused one aggregated response for chart and table, kept source/metric inputs allowlisted, then verified valid, custom-range, invalid, and page routes through live domain. |
+| Sprint 4 operations management | OpenAI coding assistant | Implement source management, threshold configuration, ingestion monitoring, and dynamic runtime integration. | Append-only InfluxDB metadata model, operations API, management forms, status table, navigation, and runtime source/metric selectors. | Initially left runtime query allowlists static, identified that weakness during manual review, then changed ingestion and query validation to use active Operations records and verified a new `gpu_usage` metric end-to-end. |
 
 Before submission, this log will also identify at least one AI-generated mistake or weakness, its correction, and test evidence.
 

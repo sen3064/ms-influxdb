@@ -9,6 +9,8 @@ type MonitoringData = {
   trend: Array<{ timestamp: string; value: number }>;
   latest: Array<{ timestamp: string; value: number }>;
 };
+type Source = { id: string; active: boolean };
+type Threshold = { metric: string; label: string; active: boolean };
 
 const defaults = { source: "server-01", metric: "cpu_usage", range: "24h", aggregation: "mean" };
 
@@ -21,6 +23,15 @@ export default function MonitoringPage() {
   const [data, setData] = useState<MonitoringData | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+ const [sources, setSources] = useState<Source[]>([]);
+const [thresholds, setThresholds] = useState<Threshold[]>([]);
+
+ useEffect(() => {
+fetch("/api/operations", { cache: "no-store" }).then((response) => response.json()).then((body) => {
+setSources(body.dataSources.filter((source: Source) => source.active));
+setThresholds(body.thresholds.filter((threshold: Threshold) => threshold.active));
+});
+ }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -52,8 +63,8 @@ export default function MonitoringPage() {
       </section>
 
       <section className="panel filters" aria-label="Monitoring filters">
-        <label>Source<select value={filters.source} onChange={(event) => updateFilter("source", event.target.value)}><option value="server-01">server-01</option><option value="server-02">server-02</option><option value="server-03">server-03</option></select></label>
-        <label>Metric<select value={filters.metric} onChange={(event) => updateFilter("metric", event.target.value)}><option value="cpu_usage">CPU Usage</option><option value="memory_usage">Memory Usage</option><option value="disk_usage">Disk Usage</option><option value="temperature">Temperature</option></select></label>
+ <label>Source<select value={filters.source} onChange={(event) => updateFilter("source", event.target.value)}>{sources.map((source) => <option key={source.id} value={source.id}>{source.id}</option>)}</select></label>
+<label>Metric<select value={filters.metric} onChange={(event) => updateFilter("metric", event.target.value)}>{thresholds.map((threshold) => <option key={threshold.metric} value={threshold.metric}>{threshold.label}</option>)}</select></label>
         <label>Range<select value={filters.range} onChange={(event) => updateFilter("range", event.target.value)}><option value="1h">Last 1 hour</option><option value="6h">Last 6 hours</option><option value="24h">Last 24 hours</option><option value="48h">Last 48 hours</option></select></label>
         <label>Aggregation<select value={filters.aggregation} onChange={(event) => updateFilter("aggregation", event.target.value)}><option value="mean">Mean</option><option value="min">Minimum</option><option value="max">Maximum</option></select></label>
       </section>

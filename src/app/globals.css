@@ -357,6 +357,29 @@ table { width: 100%; border-collapse: collapse; }
 th, td { padding: 12px; border-bottom: 1px solid var(--border); text-align: left; }
 th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
 
+.operations-section { margin-top: 24px; }
+.operations-section .panel-heading input,
+.operations-section .panel-heading button,
+.compact-form input,
+.compact-form button,
+.table-actions button {
+ min-height: 40px;
+ border: 1px solid var(--border);
+ border-radius: 9px;
+ padding: 0 10px;
+ background: var(--background);
+ color: var(--text);
+ font: inherit;
+}
+.operations-section button { cursor: pointer; }
+.compact-form { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 22px; }
+.compact-form input { min-width: 130px; flex: 1; }
+.compact-form button { border-color: var(--accent); background: var(--accent); color: var(--background); font-weight: 800; }
+.compact-form .secondary-button { background: transparent; color: var(--text); border-color: var(--border); }
+.table-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.table-actions button { min-height: 32px; }
+.operations-section code { color: var(--accent); }
+
 @media (max-width: 720px) {
   .status-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

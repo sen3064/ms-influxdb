@@ -21,6 +21,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
 <Link href="/monitoring">Monitoring</Link>
 <Link href="/explorer">Explorer</Link>
 <Link href="/historical">Historical</Link>
+ <Link href="/operations">Operations</Link>
 <Link href="/ingestion">Manual Ingestion</Link>
           </nav>
         </header>

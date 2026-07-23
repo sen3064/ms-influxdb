@@ -4,13 +4,6 @@ import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-const sourceOptions = ["server-01", "server-02", "server-03"];
-const metricOptions = [
- { value: "cpu_usage", label: "CPU Usage" },
- { value: "memory_usage", label: "Memory Usage" },
- { value: "disk_usage", label: "Disk Usage" },
- { value: "temperature", label: "Temperature" },
-];
 const colors = ["#65d6c3", "#ffd166", "#ff8c8c", "#7aa2ff", "#d99cff", "#8bd17c"];
 
 type Series = {
@@ -51,6 +44,15 @@ export default function ExplorerView({ mode, source, metric }: { mode: "explorer
  const [data, setData] = useState<ExplorerData | null>(null);
  const [error, setError] = useState("");
  const [loading, setLoading] = useState(true);
+ const [sourceOptions, setSourceOptions] = useState<string[]>([]);
+const [metricOptions, setMetricOptions] = useState<Array<{ value: string; label: string }>>([]);
+
+ useEffect(() => {
+fetch("/api/operations", { cache: "no-store" }).then((response) => response.json()).then((body) => {
+setSourceOptions(body.dataSources.filter((item: { active: boolean }) => item.active).map((item: { id: string }) => item.id));
+setMetricOptions(body.thresholds.filter((item: { active: boolean }) => item.active).map((item: { metric: string; label: string }) => ({ value: item.metric, label: item.label })));
+});
+ }, []);
 
  useEffect(() => {
   const params = new URLSearchParams({ sources: filters.sources.join(","), metrics: filters.metrics.join(","), range: filters.range, interval: filters.interval, aggregation: filters.aggregation });

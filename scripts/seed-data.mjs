@@ -61,6 +61,7 @@ writeApi.writePoint(
   new Point("ingestion_runs")
     .tag("method", "generated")
     .tag("status", "partial")
+ .tag("source_id", "all sources")
     .stringField("run_id", runId)
     .intField("processed", accepted + rejectedErrors.length)
     .intField("accepted", accepted)

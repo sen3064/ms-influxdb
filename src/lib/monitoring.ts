@@ -2,14 +2,7 @@ import "server-only";
 
 import { getServerEnv } from "@/lib/env";
 import { getInfluxDB } from "@/lib/influxdb";
-import { sources } from "@/lib/ingestion";
-
-export const metrics = {
-  cpu_usage: { label: "CPU Usage", unit: "%", warning: 70, critical: 85 },
-  memory_usage: { label: "Memory Usage", unit: "%", warning: 75, critical: 90 },
-  disk_usage: { label: "Disk Usage", unit: "%", warning: 80, critical: 90 },
-  temperature: { label: "Temperature", unit: "°C", warning: 70, critical: 85 },
-} as const;
+import { getDataSources, getThresholds, type Threshold } from "@/lib/operations";
 
 export const ranges = {
   "1h": { flux: "-1h", window: "5m" },
@@ -25,8 +18,8 @@ export const aggregations = {
 } as const;
 
 export type MonitoringQuery = {
-  source: keyof typeof sources;
-  metric: keyof typeof metrics;
+ source: string;
+metric: string;
   range: keyof typeof ranges;
   aggregation: keyof typeof aggregations;
 };
@@ -37,14 +30,15 @@ function rowsFor(query: string): Promise<QueryRow[]> {
   return getInfluxDB().getQueryApi(getServerEnv().INFLUXDB_ORG).collectRows<QueryRow>(query);
 }
 
-export function parseMonitoringQuery(params: URLSearchParams): MonitoringQuery {
+export async function parseMonitoringQuery(params: URLSearchParams): Promise<MonitoringQuery> {
   const source = params.get("source") ?? "server-01";
   const metric = params.get("metric") ?? "cpu_usage";
   const range = params.get("range") ?? "24h";
   const aggregation = params.get("aggregation") ?? "mean";
 
-  if (!(source in sources)) throw new Error("source must be an existing source");
-  if (!(metric in metrics)) throw new Error("metric must be supported");
+const [activeSources, activeThresholds] = await Promise.all([getDataSources(), getThresholds()]);
+ if (!activeSources.some((item) => item.active && item.id === source)) throw new Error("source must be an active source");
+if (!activeThresholds.some((item) => item.active && item.metric === metric)) throw new Error("metric must be active");
   if (!(range in ranges)) throw new Error("range must be supported");
   if (!(aggregation in aggregations)) throw new Error("aggregation must be supported");
 
@@ -56,8 +50,7 @@ export function parseMonitoringQuery(params: URLSearchParams): MonitoringQuery {
   };
 }
 
-export function getMetricStatus(value: number, metric: MonitoringQuery["metric"]) {
-  const threshold = metrics[metric];
+export function getMetricStatus(value: number, threshold: Threshold) {
   if (value >= threshold.critical) return "critical";
   if (value >= threshold.warning) return "warning";
   return "normal";
@@ -65,6 +58,8 @@ export function getMetricStatus(value: number, metric: MonitoringQuery["metric"]
 
 export async function getMonitoringData(input: MonitoringQuery) {
   const env = getServerEnv();
+const threshold = (await getThresholds()).find((item) => item.active && item.metric === input.metric);
+if (!threshold) throw new Error("metric must be active");
   const range = ranges[input.range];
   const filter = `from(bucket: "${env.INFLUXDB_BUCKET}")
     |> range(start: ${range.flux})
@@ -87,12 +82,12 @@ export async function getMonitoringData(input: MonitoringQuery) {
         minimum: Math.min(...values),
         maximum: Math.max(...values),
         count: values.length,
- status: getMetricStatus(current, input.metric),
+status: getMetricStatus(current, threshold),
       };
 
   return {
     filters: input,
-    metric: metrics[input.metric],
+metric: threshold,
     summary,
     trend: trendRows.map((row) => ({ timestamp: row._time, value: Number(row._value) })),
     latest: rawRows.slice(-10).reverse().map((row) => ({ timestamp: row._time, value: Number(row._value) })),
