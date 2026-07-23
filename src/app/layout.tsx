@@ -18,6 +18,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           </Link>
           <nav aria-label="Primary navigation">
             <Link href="/">Project Status</Link>
+<Link href="/ingestion">Manual Ingestion</Link>
           </nav>
         </header>
         <main className="page-shell">{children}</main>

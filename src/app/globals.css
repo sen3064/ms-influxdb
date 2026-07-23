@@ -46,6 +46,11 @@ nav a {
   color: var(--muted);
 }
 
+nav {
+ display: flex;
+ gap: 20px;
+}
+
 .page-shell {
   width: min(1080px, 90vw);
   margin: 0 auto;
@@ -152,6 +157,56 @@ dd {
   color: var(--danger);
 }
 
+.success-message {
+ margin: 0;
+ color: var(--accent);
+}
+
+.ingestion-form {
+ display: grid;
+ grid-template-columns: repeat(2, minmax(0, 1fr));
+ gap: 20px;
+}
+
+.ingestion-form label {
+ display: grid;
+ gap: 8px;
+ color: var(--muted);
+ font-size: 0.85rem;
+ font-weight: 700;
+}
+
+.ingestion-form input,
+.ingestion-form select,
+.ingestion-form button {
+ width: 100%;
+ min-height: 44px;
+ border: 1px solid var(--border);
+ border-radius: 10px;
+ padding: 0 12px;
+ background: var(--background);
+ color: var(--text);
+ font: inherit;
+}
+
+.ingestion-form button,
+.ingestion-form p {
+ grid-column: 1 / -1;
+}
+
+.ingestion-form button {
+ border-color: var(--accent);
+ background: var(--accent);
+ color: var(--background);
+ cursor: pointer;
+ font-weight: 800;
+}
+
+.ingestion-form button:disabled {
+ cursor: wait;
+ opacity: 0.65;
+}
+
 @media (max-width: 720px) {
   .status-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -177,4 +232,8 @@ dd {
   .status-grid {
     grid-template-columns: 1fr;
   }
+
+.ingestion-form {
+ grid-template-columns: 1fr;
+}
 }
