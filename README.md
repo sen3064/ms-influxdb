@@ -1,8 +1,14 @@
-# InfluxDB Time-Series Monitoring Dashboard
+﻿# InfluxDB Time-Series Monitoring Dashboard
 
 Technical assessment project demonstrating native InfluxDB setup, reproducible time-series ingestion, backend querying, and interactive monitoring views.
 
-> Project status: Sprint 0 in progress. InfluxDB connection is verified; application scaffold is not yet implemented.
+> Project status: Sprint 0 complete. Native InfluxDB connection, application foundation, status API, and Project Status page are implemented and verified.
+
+## Live Demo
+
+<https://bucket.senit.pro>
+
+The live demo runs the production build through PM2. This URL is for viewing the deployed application and is not part of the local setup instructions.
 
 ## Project Goals
 
@@ -13,7 +19,7 @@ Technical assessment project demonstrating native InfluxDB setup, reproducible t
 - Query real InfluxDB records through backend endpoints.
 - Display summaries, charts, tables, filters, ingestion status, and printable reports.
 
-## Planned Architecture
+## Architecture
 
 ```text
 Data generator / manual input
@@ -33,13 +39,13 @@ InfluxDB 2.9.1 (system-metrics bucket)
 
 All monitoring values, chart points, timestamps, and status calculations will use records queried from InfluxDB. Secrets remain server-side and are never entered through the browser.
 
-## Technology Plan
+## Technology Stack
 
 - InfluxDB `2.9.1`, installed natively
-- Next.js App Router
-- React and TypeScript
-- Official InfluxDB JavaScript client
-- Time-series chart library to be selected during Sprint 0
+- Next.js `15.5.21` App Router
+- React `19.1.0` and TypeScript `5.8.3`
+- Official InfluxDB JavaScript client `1.35.0`
+- Recharts `3.1.0`
 - PowerShell environment verification for Windows
 
 Authentication is intentionally excluded because it is optional in the assessment and not required for the monitoring workflow.
@@ -54,14 +60,18 @@ Verified locally:
 - Bucket: `system-metrics`
 - Health endpoint: passing
 - Scoped token authentication: passing
-- Current retention: unlimited; planned value is 30 days
+- Retention: 30 days
+- Environment verification: passing
+- Status API: `GET /api/status`
+- Project Status page: `/`
 
-Application source, ingestion, dashboard pages, and npm commands will be added in following sprints.
+Ingestion, monitoring queries, and full dashboard modules remain planned for following sprints.
 
 ## Prerequisites
 
 - Windows with PowerShell
-- Node.js and npm (exact versions will be recorded after project initialization)
+- Node.js `22.17.0`
+- npm `10.9.2`
 - InfluxDB `2.9.1`
 - Git
 
@@ -76,9 +86,15 @@ Docker is not required. Native installation was selected to reduce local resourc
    - Bucket: `system-metrics`
 4. Create a custom application token with Read and Write access limited to `system-metrics`.
 5. Do not commit or share the token.
-6. Set bucket retention to 30 days before Sprint 0 is closed.
+6. Set bucket retention to 30 days.
 
-Exact service startup commands depend on the chosen native installation method and will be documented after verification on the target machine.
+Verified local startup command:
+
+```powershell
+& "H:\influxdb2-2.9.1-windows_amd64\influxd.exe"
+```
+
+Keep that terminal open while using application. Installation path may differ on another machine.
 
 ## Environment Configuration
 
@@ -99,20 +115,18 @@ INFLUXDB_BUCKET=system-metrics
 
 `.env` is ignored by Git. `.env.example` contains no real secret.
 
-## Planned Local Commands
-
-These commands become available as implementation progresses:
+## Local Commands
 
 ```powershell
 npm install
 npm run setup:check
-npm run seed
 npm run dev
 npm run lint
 npm run build
+npm start
 ```
 
-Commands are documented as planned, not currently available.
+Open `http://localhost:3002` after `npm run dev`. Run `npm run setup:check` first to verify Node.js, npm, environment values, InfluxDB health, token access, bucket, and retention.
 
 ## InfluxDB Data Model
 
@@ -122,7 +136,7 @@ Commands are documented as planned, not currently available.
 | --- | --- | --- |
 | Organization | `ms-monitoring` | Groups monitoring resources and access configuration. |
 | Bucket | `system-metrics` | Stores server telemetry in one bounded-cardinality dataset. |
-| Retention | 30 days (planned) | Preserves assessment history while preventing indefinite local growth. |
+| Retention | 30 days | Preserves assessment history while preventing indefinite local growth. |
 | Measurement | `system_metrics` | Groups numeric infrastructure telemetry with a shared tag set. |
 
 ### Planned Tags
@@ -143,7 +157,7 @@ Tags are indexed and restricted to controlled values. Request IDs, random values
 | `cpu_usage` | float | `%` |
 | `memory_usage` | float | `%` |
 | `disk_usage` | float | `%` |
-| `temperature` | float | `°C` |
+| `temperature` | float | `Â°C` |
 
 Numeric readings are fields because values change frequently and are used in calculations rather than indexed metadata lookup.
 
@@ -185,7 +199,7 @@ The ingestion process will reject invalid timestamps, missing values, and non-nu
 
 ## Sprint Plan
 
-### Sprint 0 — Native Foundation and InfluxDB Setup
+### Sprint 0 â€” Native Foundation and InfluxDB Setup (Complete)
 
 - Initialize Next.js and TypeScript.
 - Install InfluxDB client and chart dependency.
@@ -196,32 +210,32 @@ The ingestion process will reject invalid timestamps, missing values, and non-nu
 - Add base layout and navigation.
 - Pass lint and production build.
 
-### Sprint 1 — Data Model and Ingestion
+### Sprint 1 â€” Data Model and Ingestion
 
 - Implement validated sample generator and batch writes.
 - Generate three sources, four metrics, 1,000+ points, and 24+ hours.
 - Record ingestion runs and rejected records.
 - Add manual ingestion path.
 
-### Sprint 2 — Query API and Monitoring Overview
+### Sprint 2 â€” Query API and Monitoring Overview
 
 - Implement source, metric, range, and aggregation queries.
 - Calculate current, average, minimum, maximum, count, and status.
 - Add trend chart and latest ten records.
 
-### Sprint 3 — Explorer, Historical Data, and Metric Detail
+### Sprint 3 â€” Explorer, Historical Data, and Metric Detail
 
 - Add multi-metric explorer and custom range filters.
 - Add historical comparison and aggregation controls.
 - Add source/metric detail analysis.
 
-### Sprint 4 — Source, Threshold, and Ingestion Management
+### Sprint 4 â€” Source, Threshold, and Ingestion Management
 
 - Add source CRUD, search, and activation.
 - Add threshold CRUD and range validation.
 - Add ingestion status and recent error views.
 
-### Sprint 5 — Report and Submission Readiness
+### Sprint 5 â€” Report and Submission Readiness
 
 - Add printable report.
 - Finish responsive states and validation.
@@ -229,19 +243,22 @@ The ingestion process will reject invalid timestamps, missing values, and non-nu
 
 ## Testing Strategy
 
-Planned validation:
+Sprint 0 validation completed:
 
-- Environment and InfluxDB health checks
-- Scoped-token authorization and bucket lookup
+- Environment and InfluxDB health checks: passing
+- Scoped-token authorization and bucket lookup: passing
+- ESLint: passing
+- TypeScript and production build: passing
+- npm audit: 0 vulnerabilities
+
+Planned validation for later sprints:
+
 - Ingestion validation and accepted/rejected counts
 - Query filters and aggregation correctness
 - Threshold boundary tests
 - API error, empty, and loading states
 - Responsive UI checks
-- ESLint and production build
 - Manual end-to-end flow from seed to dashboard and report
-
-Test commands and results will be updated after implementation.
 
 ## Security and Configuration
 
@@ -254,11 +271,9 @@ Test commands and results will be updated after implementation.
 
 ## Known Current Limitations
 
-- Application scaffold has not been created.
-- Bucket retention is currently unlimited and must be changed to 30 days.
-- Ingestion and query modules are not implemented.
-- Dashboard pages are not implemented.
-- Exact Node.js/npm versions and local InfluxDB startup command are not yet recorded.
+- Ingestion and monitoring query modules are not implemented.
+- Monitoring dashboard pages beyond Project Status are not implemented.
+- Native InfluxDB startup is manual and path-specific.
 
 This section will be updated as each limitation is resolved.
 
@@ -271,6 +286,7 @@ AI tools are used as implementation assistance. Every used output is reviewed, t
 | Requirement analysis | OpenAI coding assistant | Read assessment PDF and break requirements into delivery sprints. | Requirement map, priorities, and initial sprint outline. | Chose native InfluxDB instead of Docker based on local resource constraints and PDF allowance. |
 | InfluxDB setup validation | OpenAI coding assistant | Validate environment variable presence and test local health/auth/bucket without printing secrets. | PowerShell verification commands. | Created scoped token and local `.env`; reviewed returned version, bucket, and retention. |
 | Documentation foundation | OpenAI coding assistant | Create living README matching assessment deliverables without claiming unfinished features. | Initial README structure, data-model proposal, and setup notes. | Candidate must review naming, commands, design reasons, and update evidence after each sprint. |
+| Sprint 0 application foundation | OpenAI coding assistant | Scaffold Next.js, add server-only InfluxDB status check, status API, base UI, and verification script. | Initial source and configuration files. | Corrected malformed generated ESLint spread syntax, upgraded vulnerable Next.js version, pinned dependencies, overrode vulnerable transitive PostCSS/Sharp versions, then reran lint, audit, and build. |
 
 Before submission, this log will also identify at least one AI-generated mistake or weakness, its correction, and test evidence.
 
@@ -295,7 +311,7 @@ The completed walkthrough will cover:
 - [ ] Reproducible sample ingestion script
 - [ ] Working backend API and frontend dashboard
 - [ ] Screenshots of main pages
-- [ ] Presentation file for a 10–15 minute walkthrough
+- [ ] Presentation file for a 10â€“15 minute walkthrough
 - [ ] Complete AI Usage Log
 - [ ] Lint, build, and manual test evidence
 

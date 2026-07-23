@@ -7,3 +7,4 @@ out/
 coverage/
 *.log
 DOCS/skip.md
+DOCS/presentation-material.md
