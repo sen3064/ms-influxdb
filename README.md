@@ -1,0 +1,304 @@
+# InfluxDB Time-Series Monitoring Dashboard
+
+Technical assessment project demonstrating native InfluxDB setup, reproducible time-series ingestion, backend querying, and interactive monitoring views.
+
+> Project status: Sprint 0 in progress. InfluxDB connection is verified; application scaffold is not yet implemented.
+
+## Project Goals
+
+- Explain core time-series and InfluxDB concepts.
+- Run InfluxDB through a repeatable native setup.
+- Define and justify an original time-series data model.
+- Generate and ingest realistic sample monitoring data.
+- Query real InfluxDB records through backend endpoints.
+- Display summaries, charts, tables, filters, ingestion status, and printable reports.
+
+## Planned Architecture
+
+```text
+Data generator / manual input
+             |
+             v
+      Ingestion service
+             |
+             v
+InfluxDB 2.9.1 (system-metrics bucket)
+             |
+             v
+   Next.js Route Handlers
+             |
+             v
+    React monitoring pages
+```
+
+All monitoring values, chart points, timestamps, and status calculations will use records queried from InfluxDB. Secrets remain server-side and are never entered through the browser.
+
+## Technology Plan
+
+- InfluxDB `2.9.1`, installed natively
+- Next.js App Router
+- React and TypeScript
+- Official InfluxDB JavaScript client
+- Time-series chart library to be selected during Sprint 0
+- PowerShell environment verification for Windows
+
+Authentication is intentionally excluded because it is optional in the assessment and not required for the monitoring workflow.
+
+## Current Setup Status
+
+Verified locally:
+
+- InfluxDB URL: `http://localhost:8086`
+- InfluxDB version: `2.9.1`
+- Organization: `ms-monitoring`
+- Bucket: `system-metrics`
+- Health endpoint: passing
+- Scoped token authentication: passing
+- Current retention: unlimited; planned value is 30 days
+
+Application source, ingestion, dashboard pages, and npm commands will be added in following sprints.
+
+## Prerequisites
+
+- Windows with PowerShell
+- Node.js and npm (exact versions will be recorded after project initialization)
+- InfluxDB `2.9.1`
+- Git
+
+Docker is not required. Native installation was selected to reduce local resource overhead. Reproducibility will be provided through pinned versions, environment templates, verification scripts, ingestion commands, and documented startup steps.
+
+## Native InfluxDB Setup
+
+1. Install and start InfluxDB `2.9.1` locally on port `8086`.
+2. Open `http://localhost:8086`.
+3. Complete initial setup with:
+   - Organization: `ms-monitoring`
+   - Bucket: `system-metrics`
+4. Create a custom application token with Read and Write access limited to `system-metrics`.
+5. Do not commit or share the token.
+6. Set bucket retention to 30 days before Sprint 0 is closed.
+
+Exact service startup commands depend on the chosen native installation method and will be documented after verification on the target machine.
+
+## Environment Configuration
+
+Copy `.env.example` to `.env`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Set values in `.env`:
+
+```env
+INFLUXDB_URL=http://localhost:8086
+INFLUXDB_TOKEN=replace-with-scoped-read-write-token
+INFLUXDB_ORG=ms-monitoring
+INFLUXDB_BUCKET=system-metrics
+```
+
+`.env` is ignored by Git. `.env.example` contains no real secret.
+
+## Planned Local Commands
+
+These commands become available as implementation progresses:
+
+```powershell
+npm install
+npm run setup:check
+npm run seed
+npm run dev
+npm run lint
+npm run build
+```
+
+Commands are documented as planned, not currently available.
+
+## InfluxDB Data Model
+
+### Organization and Bucket
+
+| Item | Value | Reason |
+| --- | --- | --- |
+| Organization | `ms-monitoring` | Groups monitoring resources and access configuration. |
+| Bucket | `system-metrics` | Stores server telemetry in one bounded-cardinality dataset. |
+| Retention | 30 days (planned) | Preserves assessment history while preventing indefinite local growth. |
+| Measurement | `system_metrics` | Groups numeric infrastructure telemetry with a shared tag set. |
+
+### Planned Tags
+
+| Tag | Example | Reason |
+| --- | --- | --- |
+| `source_id` | `server-01` | Main low-cardinality source filter. |
+| `hostname` | `app-01` | Human-readable grouping and search value. |
+| `environment` | `production` | Groups sources by deployment environment. |
+| `region` | `jakarta` | Supports regional comparison. |
+
+Tags are indexed and restricted to controlled values. Request IDs, random values, free text, and timestamps will not be tags because they would cause high series cardinality.
+
+### Planned Fields
+
+| Field | Type | Unit |
+| --- | --- | --- |
+| `cpu_usage` | float | `%` |
+| `memory_usage` | float | `%` |
+| `disk_usage` | float | `%` |
+| `temperature` | float | `°C` |
+
+Numeric readings are fields because values change frequently and are used in calculations rather than indexed metadata lookup.
+
+### Timestamp
+
+Every point uses an explicit UTC timestamp generated by the ingestion process. Seed data will span at least 24 hours.
+
+### Planned Line Protocol Example
+
+```text
+system_metrics,source_id=server-01,hostname=app-01,environment=production,region=jakarta cpu_usage=62.4,memory_usage=71.2,disk_usage=54.8,temperature=67.1 1784822400000000000
+```
+
+The example timestamp is illustrative. Generated records will use validated timestamps from the seed interval.
+
+## Planned Sample Dataset
+
+- Sources: `server-01`, `server-02`, `server-03`
+- Metrics: CPU, memory, disk, and temperature
+- At least 1,000 time-series points
+- At least 24 hours of history
+- Normal, warning, and critical values for status demonstrations
+- Deterministic generation where practical for repeatable testing
+
+The ingestion process will reject invalid timestamps, missing values, and non-numeric metric values. Batch results will record processed, accepted, and rejected counts.
+
+## Planned Application Modules
+
+1. Project Status
+2. Monitoring Overview
+3. Time-Series Explorer
+4. Ingestion Monitor
+5. Data Source Management
+6. Threshold Configuration
+7. Historical Data
+8. Manual or Batch Ingestion
+9. Sensor or Metric Detail
+10. Simple Time-Series Report
+
+## Sprint Plan
+
+### Sprint 0 — Native Foundation and InfluxDB Setup
+
+- Initialize Next.js and TypeScript.
+- Install InfluxDB client and chart dependency.
+- Set retention to 30 days.
+- Add environment verification.
+- Add shared server-side connection module.
+- Add status API and Project Status page.
+- Add base layout and navigation.
+- Pass lint and production build.
+
+### Sprint 1 — Data Model and Ingestion
+
+- Implement validated sample generator and batch writes.
+- Generate three sources, four metrics, 1,000+ points, and 24+ hours.
+- Record ingestion runs and rejected records.
+- Add manual ingestion path.
+
+### Sprint 2 — Query API and Monitoring Overview
+
+- Implement source, metric, range, and aggregation queries.
+- Calculate current, average, minimum, maximum, count, and status.
+- Add trend chart and latest ten records.
+
+### Sprint 3 — Explorer, Historical Data, and Metric Detail
+
+- Add multi-metric explorer and custom range filters.
+- Add historical comparison and aggregation controls.
+- Add source/metric detail analysis.
+
+### Sprint 4 — Source, Threshold, and Ingestion Management
+
+- Add source CRUD, search, and activation.
+- Add threshold CRUD and range validation.
+- Add ingestion status and recent error views.
+
+### Sprint 5 — Report and Submission Readiness
+
+- Add printable report.
+- Finish responsive states and validation.
+- Add screenshots, test evidence, technical presentation, and final documentation.
+
+## Testing Strategy
+
+Planned validation:
+
+- Environment and InfluxDB health checks
+- Scoped-token authorization and bucket lookup
+- Ingestion validation and accepted/rejected counts
+- Query filters and aggregation correctness
+- Threshold boundary tests
+- API error, empty, and loading states
+- Responsive UI checks
+- ESLint and production build
+- Manual end-to-end flow from seed to dashboard and report
+
+Test commands and results will be updated after implementation.
+
+## Security and Configuration
+
+- Use a bucket-scoped token instead of an operator token.
+- Keep `.env` and local secret variants outside Git.
+- Access InfluxDB only from server-side code.
+- Validate ingestion and query parameters before use.
+- Never hardcode dashboard values or credentials.
+- Do not expose InfluxDB tokens to browser bundles or API responses.
+
+## Known Current Limitations
+
+- Application scaffold has not been created.
+- Bucket retention is currently unlimited and must be changed to 30 days.
+- Ingestion and query modules are not implemented.
+- Dashboard pages are not implemented.
+- Exact Node.js/npm versions and local InfluxDB startup command are not yet recorded.
+
+This section will be updated as each limitation is resolved.
+
+## AI Usage Log
+
+AI tools are used as implementation assistance. Every used output is reviewed, tested, and adjusted manually.
+
+| Task | AI Tool Used | Prompt Summary | AI Output Used | Manual Changes |
+| --- | --- | --- | --- | --- |
+| Requirement analysis | OpenAI coding assistant | Read assessment PDF and break requirements into delivery sprints. | Requirement map, priorities, and initial sprint outline. | Chose native InfluxDB instead of Docker based on local resource constraints and PDF allowance. |
+| InfluxDB setup validation | OpenAI coding assistant | Validate environment variable presence and test local health/auth/bucket without printing secrets. | PowerShell verification commands. | Created scoped token and local `.env`; reviewed returned version, bucket, and retention. |
+| Documentation foundation | OpenAI coding assistant | Create living README matching assessment deliverables without claiming unfinished features. | Initial README structure, data-model proposal, and setup notes. | Candidate must review naming, commands, design reasons, and update evidence after each sprint. |
+
+Before submission, this log will also identify at least one AI-generated mistake or weakness, its correction, and test evidence.
+
+## Interview Demonstration Plan
+
+The completed walkthrough will cover:
+
+1. Native InfluxDB setup and scoped connection.
+2. Organization, bucket, retention, measurement, tags, fields, and cardinality.
+3. Generated data validation and batch ingestion.
+4. Flux query flow from backend to dashboard.
+5. Summary calculations, filters, charts, tables, and thresholds.
+6. AI-assisted work, manual corrections, and testing.
+7. A live modification such as adding a metric, a 15-minute range, an average card, or a threshold change.
+
+## Submission Checklist
+
+- [ ] Git repository link
+- [ ] Repeatable native installation and startup guide
+- [ ] `.env.example` without real secrets
+- [ ] Data-model documentation and sample line protocol
+- [ ] Reproducible sample ingestion script
+- [ ] Working backend API and frontend dashboard
+- [ ] Screenshots of main pages
+- [ ] Presentation file for a 10–15 minute walkthrough
+- [ ] Complete AI Usage Log
+- [ ] Lint, build, and manual test evidence
+
+## License and Use
+
+Created for candidate technical assessment and interview demonstration.
