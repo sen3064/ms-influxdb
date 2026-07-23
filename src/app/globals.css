@@ -48,6 +48,7 @@ nav a {
 
 nav {
  display: flex;
+flex-wrap: wrap;
  gap: 20px;
 }
 
@@ -232,6 +233,87 @@ dd {
  color: var(--text);
 }
 
+.explorer-filters {
+display: grid;
+grid-template-columns: repeat(3, minmax(0, 1fr));
+gap: 18px;
+margin-bottom: 24px;
+}
+
+.explorer-filters fieldset {
+display: grid;
+gap: 8px;
+margin: 0;
+border: 0;
+padding: 0;
+}
+
+.explorer-filters label,
+.explorer-filters legend {
+color: var(--muted);
+font-size: 0.8rem;
+font-weight: 700;
+}
+
+.explorer-filters fieldset label {
+display: flex;
+align-items: center;
+gap: 8px;
+}
+
+.explorer-filters > label {
+display: grid;
+align-content: start;
+gap: 8px;
+}
+
+.explorer-filters select,
+.explorer-filters input[type="datetime-local"],
+.explorer-filters button {
+min-height: 42px;
+border: 1px solid var(--border);
+border-radius: 9px;
+padding: 0 10px;
+background: var(--background);
+color: var(--text);
+font: inherit;
+}
+
+.explorer-filters button {
+align-self: end;
+border-color: var(--accent);
+background: var(--accent);
+color: var(--background);
+cursor: pointer;
+font-weight: 800;
+}
+
+.series-summary {
+display: grid;
+grid-template-columns: repeat(2, minmax(0, 1fr));
+gap: 18px;
+}
+
+.series-summary .panel-heading { margin-bottom: 18px; }
+.series-summary small { display: block; margin-top: 6px; }
+.current-reading { display: block; font-size: 2rem; }
+
+.metric-stats {
+display: grid;
+grid-template-columns: repeat(4, minmax(0, 1fr));
+gap: 8px;
+margin: 20px 0;
+}
+
+.metric-stats div {
+padding: 10px;
+border: 1px solid var(--border);
+border-radius: 9px;
+background: rgba(8, 17, 31, 0.45);
+}
+
+.detail-link { color: var(--accent); font-size: 0.85rem; font-weight: 700; }
+
 .summary-grid {
  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
@@ -281,9 +363,12 @@ th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
   }
 
 .filters,
-.summary-grid {
+.summary-grid,
+.explorer-filters {
  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
+.series-summary { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 460px) {
@@ -311,7 +396,9 @@ th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
 }
 
 .filters,
-.summary-grid {
+.summary-grid,
+.explorer-filters,
+.metric-stats {
  grid-template-columns: 1fr;
 }
 }

@@ -56,7 +56,7 @@ export function parseMonitoringQuery(params: URLSearchParams): MonitoringQuery {
   };
 }
 
-function getStatus(value: number, metric: MonitoringQuery["metric"]) {
+export function getMetricStatus(value: number, metric: MonitoringQuery["metric"]) {
   const threshold = metrics[metric];
   if (value >= threshold.critical) return "critical";
   if (value >= threshold.warning) return "warning";
@@ -87,7 +87,7 @@ export async function getMonitoringData(input: MonitoringQuery) {
         minimum: Math.min(...values),
         maximum: Math.max(...values),
         count: values.length,
-        status: getStatus(current, input.metric),
+ status: getMetricStatus(current, input.metric),
       };
 
   return {
