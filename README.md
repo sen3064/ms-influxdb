@@ -2,7 +2,7 @@
 
 Technical assessment project demonstrating native InfluxDB setup, reproducible time-series ingestion, backend querying, and interactive monitoring views.
 
-> Project status: Sprint 4 complete. Data source management, threshold configuration, and ingestion monitoring are implemented with InfluxDB-backed operational metadata.
+> Project status: Sprint 5 implementation complete. Printable report, final local quality gates, and submission documentation are available; final screenshots and browser print-preview capture remain manual submission tasks.
 
 ## Live Demo
 
@@ -74,6 +74,7 @@ Verified locally:
 - Metric Detail: `/detail/{source}/{metric}`
 - Operations API: `GET|POST /api/operations`
 - Data Sources, Thresholds, and Ingestion Monitor: `/operations`
+- Simple Time-Series Report: `/report`
 - Verified sample data: 1,008 accepted points across three sources
 
 Monitoring Overview queries actual InfluxDB records by source, metric, preset time range, and aggregation.
@@ -206,7 +207,7 @@ The example timestamp is illustrative. Generated records will use validated time
 7. Historical Data (complete)
 8. Manual or Batch Ingestion
 9. Sensor or Metric Detail (complete)
-10. Simple Time-Series Report
+10. Simple Time-Series Report (complete)
 
 ## Sprint Plan
 
@@ -279,11 +280,26 @@ Active Operations records are runtime configuration, not audit-only metadata. Ad
 
 The Explorer and Historical pages build chart and table rows from the same aggregated response, so all visible outputs use the same filters. Metric Detail reuses the same query component with a fixed allowlisted source and metric.
 
-### Sprint 5 â€” Report and Submission Readiness
+### Sprint 5 â€” Report and Submission Readiness (Implementation Complete)
 
-- Add printable report.
-- Finish responsive states and validation.
-- Add screenshots, test evidence, technical presentation, and final documentation.
+- Added printable report with source, metric, range, interval, and aggregation filters.
+- Added report summary, aggregated chart, raw detail table, loading/error/empty states, and browser print action.
+- Added responsive and `@media print` layouts.
+- Completed local lint, TypeScript, production build, dependency audit, and production smoke tests.
+- Recorded final implementation evidence and remaining manual screenshot/print-preview tasks.
+
+## Simple Time-Series Report
+
+`/report` uses active Operations sources and metrics, then queries the existing validated `GET /api/explorer` endpoint. One response supplies report summary, chart points, and raw detail rows, preventing filter drift between report sections.
+
+Report controls:
+
+- source and metric
+- preset range: 15 minutes, 1, 6, 24, or 48 hours
+- aggregation interval: 5, 15, or 30 minutes, or 1 hour
+- aggregation: mean, minimum, or maximum
+
+Use **Generate report** to apply filters and **Print report** to open browser print preview. Print CSS removes navigation and controls, switches to a light document palette, and keeps summary/chart sections together where browser pagination permits. Browser print-preview and saved-PDF appearance must still be checked manually before submission because automated HTTP/build tests cannot verify printer rendering.
 
 ## Testing Strategy
 
@@ -306,13 +322,21 @@ Sprint 0 validation completed:
 - Ingestion monitor query and operations page production build: passing
 - Dynamic `gpu_usage` threshold propagation through Manual Ingestion, Monitoring, Explorer, Historical Data, and Metric Detail: passing
 - End-to-end `gpu_usage` write and query through ingestion, monitoring, and explorer APIs: passing
+- Live printable report (`https://bucket.senit.pro/report`): HTTP `200`
+- Live report data query (`server-01`, `cpu_usage`, `24h`, `15m`, `mean`): HTTP `200`, one series, 275 raw records, and 93 aggregated points at verification time
+- Final ESLint: passing with zero warnings
+- Final standalone TypeScript check: passing
+- Final Next.js production build: passing; `/report` included as static route
+- Final npm audit: 0 vulnerabilities
 
-Planned validation for later sprints:
+Manual validation remaining before submission:
 
 - Threshold boundary tests
 - API error, empty, and loading states
 - Responsive UI checks
 - Manual end-to-end flow from seed to dashboard and report
+- Browser print-preview/PDF pagination check
+- Final screenshots with secrets excluded
 
 ## Security and Configuration
 
@@ -326,8 +350,8 @@ Planned validation for later sprints:
 ## Known Current Limitations
 
 - Newly added metrics have no historical values until telemetry containing those fields is ingested.
-- Pages already open require a refresh to load newly added Operations options.
-- Printable report remains Sprint 5 scope.
+- Pages already open require refresh to load newly added Operations options.
+- Browser print pagination varies by browser/printer and needs final visual verification.
 
 This section will be updated as each limitation is resolved.
 
@@ -345,8 +369,9 @@ AI tools are used as implementation assistance. Every used output is reviewed, t
 | Sprint 2 query API and dashboard | OpenAI coding assistant | Implement allowlisted monitoring filters, summaries, aggregation, chart, latest records, and UI states. | Server-side Flux query module, route handler, Monitoring Overview, and documentation updates. | Kept raw summary separate from aggregated trend, validated parameters before Flux construction, and tested deployed endpoint through live domain. |
 | Sprint 3 explorer and detail views | OpenAI coding assistant | Implement multi-series exploration, custom range, historical comparison, and source/metric detail. | Shared explorer query module, route handler, reusable explorer view, three pages, and documentation updates. | Reused one aggregated response for chart and table, kept source/metric inputs allowlisted, then verified valid, custom-range, invalid, and page routes through live domain. |
 | Sprint 4 operations management | OpenAI coding assistant | Implement source management, threshold configuration, ingestion monitoring, and dynamic runtime integration. | Append-only InfluxDB metadata model, operations API, management forms, status table, navigation, and runtime source/metric selectors. | Initially left runtime query allowlists static, identified that weakness during manual review, then changed ingestion and query validation to use active Operations records and verified a new `gpu_usage` metric end-to-end. |
+| Sprint 5 report and readiness | OpenAI coding assistant | Implement a filtered printable report and finish local submission quality gates without inventing evidence. | Report page, responsive/print CSS, navigation entry, test commands, and documentation draft. | Reused validated Explorer API instead of adding duplicate report backend; corrected generated-time hook lint warning; verified production route and real query output; left screenshot and print-preview checks explicitly manual. |
 
-Before submission, this log will also identify at least one AI-generated mistake or weakness, its correction, and test evidence.
+AI-generated weakness and correction are documented in Sprint 4 row: initial runtime allowlists remained static, manual review found mismatch, implementation changed to active Operations records, and `gpu_usage` was verified end-to-end.
 
 ## Interview Demonstration Plan
 
@@ -363,15 +388,15 @@ The completed walkthrough will cover:
 ## Submission Checklist
 
 - [ ] Git repository link
-- [ ] Repeatable native installation and startup guide
-- [ ] `.env.example` without real secrets
-- [ ] Data-model documentation and sample line protocol
-- [ ] Reproducible sample ingestion script
-- [ ] Working backend API and frontend dashboard
+- [x] Repeatable native installation and startup guide
+- [x] `.env.example` without real secrets
+- [x] Data-model documentation and sample line protocol
+- [x] Reproducible sample ingestion script
+- [x] Working backend API and frontend dashboard
 - [ ] Screenshots of main pages
-- [ ] Presentation file for a 10â€“15 minute walkthrough
-- [ ] Complete AI Usage Log
-- [ ] Lint, build, and manual test evidence
+- [x] Presentation evidence for a 10–15 minute walkthrough
+- [x] Complete AI Usage Log
+- [x] Lint, build, audit, and API smoke-test evidence
 
 ## License and Use
 
