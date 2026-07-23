@@ -2,7 +2,7 @@
 
 Technical assessment project demonstrating native InfluxDB setup, reproducible time-series ingestion, backend querying, and interactive monitoring views.
 
-> Project status: Sprint 1 complete. Native InfluxDB foundation, implemented schema, reproducible generated ingestion, manual ingestion, and validation are verified.
+> Project status: Sprint 2 complete. Native InfluxDB foundation, ingestion, filtered query API, summary calculations, trend chart, latest records, and Monitoring Overview are verified.
 
 ## Live Demo
 
@@ -66,9 +66,11 @@ Verified locally:
 - Project Status page: `/`
 - Manual ingestion API: `POST /api/ingestion`
 - Manual ingestion page: `/ingestion`
+- Monitoring API: `GET /api/monitoring`
+- Monitoring Overview: `/monitoring`
 - Verified sample data: 1,008 accepted points across three sources
 
-Monitoring queries and dashboard modules remain planned for following sprints.
+Monitoring Overview queries actual InfluxDB records by source, metric, preset time range, and aggregation.
 
 ## Prerequisites
 
@@ -187,10 +189,10 @@ The example timestamp is illustrative. Generated records will use validated time
 
 `npm run seed` generates and verifies sample data in one command. Verified run `23f3773c-8542-4c7c-bcef-fdc126e35907` processed 1,011 records: 1,008 accepted and 3 rejected validation examples. Ingestion runs are stored in `ingestion_runs` with method, status, run ID, processed, accepted, rejected, and error fields.
 
-## Planned Application Modules
+## Application Modules
 
 1. Project Status
-2. Monitoring Overview
+2. Monitoring Overview (complete)
 3. Time-Series Explorer
 4. Ingestion Monitor
 5. Data Source Management
@@ -220,11 +222,30 @@ The example timestamp is illustrative. Generated records will use validated time
 - Record ingestion runs and rejected records.
 - Add manual ingestion path.
 
-### Sprint 2 â€” Query API and Monitoring Overview
+### Sprint 2 â€” Query API and Monitoring Overview (Complete)
 
 - Implement source, metric, range, and aggregation queries.
 - Calculate current, average, minimum, maximum, count, and status.
 - Add trend chart and latest ten records.
+
+## Monitoring Query API
+
+`GET /api/monitoring` accepts allowlisted query parameters:
+
+| Parameter | Supported values |
+| --- | --- |
+| `source` | `server-01`, `server-02`, `server-03` |
+| `metric` | `cpu_usage`, `memory_usage`, `disk_usage`, `temperature` |
+| `range` | `1h`, `6h`, `24h`, `48h` |
+| `aggregation` | `mean`, `min`, `max` |
+
+Example:
+
+```text
+GET /api/monitoring?source=server-01&metric=cpu_usage&range=24h&aggregation=mean
+```
+
+Response contains selected filters, metric metadata, current/average/minimum/maximum/count/status summary, aggregated trend points, and latest ten raw records. Status uses current value against metric thresholds. Dashboard includes loading, empty, and controlled error states. No InfluxDB token enters browser code.
 
 ### Sprint 3 â€” Explorer, Historical Data, and Metric Detail
 
@@ -255,10 +276,12 @@ Sprint 0 validation completed:
 - npm audit: 0 vulnerabilities
 - Seed verification: passing; three sources with 336 points each
 - Ingestion validation: 1,008 accepted and 3 rejected examples recorded
+- Monitoring API filter and aggregation queries: passing
+- Current, average, minimum, maximum, count, and threshold status calculations: passing
+- Trend and latest ten raw records: passing
 
 Planned validation for later sprints:
 
-- Query filters and aggregation correctness
 - Threshold boundary tests
 - API error, empty, and loading states
 - Responsive UI checks
@@ -275,8 +298,8 @@ Planned validation for later sprints:
 
 ## Known Current Limitations
 
-- Monitoring query modules are not implemented.
-- Monitoring dashboard pages beyond Project Status are not implemented.
+- Custom time range and multi-metric comparison remain Sprint 3 scope.
+- Thresholds are code-defined until Threshold Configuration in Sprint 4.
 - Native InfluxDB startup is manual and path-specific.
 - Ingestion run metadata is persisted, but ingestion monitoring UI remains Sprint 4 scope.
 
@@ -293,6 +316,7 @@ AI tools are used as implementation assistance. Every used output is reviewed, t
 | Documentation foundation | OpenAI coding assistant | Create living README matching assessment deliverables without claiming unfinished features. | Initial README structure, data-model proposal, and setup notes. | Candidate must review naming, commands, design reasons, and update evidence after each sprint. |
 | Sprint 0 application foundation | OpenAI coding assistant | Scaffold Next.js, add server-only InfluxDB status check, status API, base UI, and verification script. | Initial source and configuration files. | Corrected malformed generated ESLint spread syntax, upgraded vulnerable Next.js version, pinned dependencies, overrode vulnerable transitive PostCSS/Sharp versions, then reran lint, audit, and build. |
 | Sprint 1 data model and ingestion | OpenAI coding assistant | Implement controlled-cardinality schema, reproducible generated data, ingestion metadata, validation, API, and manual form. | Shared ingestion module, seed script, route handler, form, and documentation updates. | Kept tags limited to controlled source metadata, verified actual per-source counts through Flux after write, and reran lint, build, audit, and diff checks. |
+| Sprint 2 query API and dashboard | OpenAI coding assistant | Implement allowlisted monitoring filters, summaries, aggregation, chart, latest records, and UI states. | Server-side Flux query module, route handler, Monitoring Overview, and documentation updates. | Kept raw summary separate from aggregated trend, validated parameters before Flux construction, and tested deployed endpoint through live domain. |
 
 Before submission, this log will also identify at least one AI-generated mistake or weakness, its correction, and test evidence.
 
